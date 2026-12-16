@@ -2,9 +2,9 @@ import UIKit
 import UserNotifications
 
 enum Notifications {
-    static let runCategory = "RUN_REMINDER"
+    nonisolated static let runCategory = "RUN_REMINDER"
     static let startRunAction = "START_RUN"
-    static let placeIdKey = "placeId"
+    nonisolated static let placeIdKey = "placeId"
 
     static func registerCategories() {
         let start = UNNotificationAction(identifier: startRunAction, title: "Start the run", options: [.foreground])
@@ -25,12 +25,6 @@ enum Notifications {
         return granted
     }
 
-    static func registerIfAuthorized() async {
-        let status = await authorizationStatus()
-        if status == .authorized || status == .provisional {
-            UIApplication.shared.registerForRemoteNotifications()
-        }
-    }
 
     /// Replaces all scheduled reminder notifications with the current set.
     static func reschedule(_ reminders: [Reminder], places: [Place]) {

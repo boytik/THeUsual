@@ -26,7 +26,7 @@ struct RootView: View {
         .ignoresSafeArea(.keyboard, edges: .bottom)
         #if DEBUG
         .onAppear {
-            // Screenshot helper: `simctl launch <udid> j.TheUsual -debugTab settings`
+            // Screenshot helper: `simctl launch <udid> com.debragopka.app -debugTab settings`
             switch UserDefaults.standard.string(forKey: "debugTab") {
             case "run": router.tab = .run
             case "places": router.tab = .places
