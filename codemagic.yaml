@@ -1,0 +1,94 @@
+# TheUsual • boytik/THeUsual
+# Codemagic setup: App Store Connect integration "Codemagic" for team 6NJGF33C9Z
+# (App Manager, app 6845968920). Store CERTIFICATE_PRIVATE_KEY as a secret
+# in appstore_credentials. Enable Push Notifications for com.debragopka.app.
+# A manual release run or v* tag submits for review. Release after approval is manual.
+
+workflows:
+  build-test:
+    name: TheUsual - Simulator build
+    max_build_duration: 40
+    triggering:
+      events:
+        - push
+        - pull_request
+      branch_patterns:
+        - pattern: main
+          include: true
+    environment:
+      xcode: latest
+    scripts:
+      - name: Build Debug for iOS Simulator
+        script: |
+          set -euo pipefail
+          xcodebuild -project TheUsual/TheUsual.xcodeproj \
+            -scheme TheUsual -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -disableAutomaticPackageResolution CODE_SIGNING_ALLOWED=NO build
+
+  upload-only:
+    name: TheUsual - Upload to App Store Connect
+    max_build_duration: 60
+    integrations: &apple_integration
+      app_store_connect: Codemagic
+    environment: &signing_environment
+      xcode: latest
+      groups:
+        - appstore_credentials
+      vars:
+        BUNDLE_ID: com.debragopka.app
+    scripts: &signing_steps
+      - name: Initialize signing keychain
+        script: |
+          set -eu
+          : "${CERTIFICATE_PRIVATE_KEY:?Set CERTIFICATE_PRIVATE_KEY in appstore_credentials}"
+          keychain initialize
+      - name: Fetch or create App Store signing files
+        script: |
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --create
+      - name: Install signing certificates
+        script: keychain add-certificates
+      - name: Apply App Store provisioning profiles
+        script: xcode-project use-profiles
+      - name: Set build number
+        script: |
+          set -eu
+          BUILD_NO="${PROJECT_BUILD_NUMBER:?Missing Codemagic project build number}"
+          sed -i '' -E "s/CURRENT_PROJECT_VERSION = [0-9]+;/CURRENT_PROJECT_VERSION = $BUILD_NO;/" \
+            TheUsual/TheUsual.xcodeproj/project.pbxproj
+          grep -F "CURRENT_PROJECT_VERSION = $BUILD_NO;" TheUsual/TheUsual.xcodeproj/project.pbxproj
+      - name: Build signed ipa
+        script: |
+          xcode-project build-ipa \
+            --project TheUsual/TheUsual.xcodeproj \
+            --scheme TheUsual \
+            --archive-flags='-destination "generic/platform=iOS"'
+    artifacts: &ipa_artifacts
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: false
+
+  release:
+    name: TheUsual - App Store Release
+    max_build_duration: 60
+    integrations: *apple_integration
+    triggering:
+      events:
+        - tag
+      tag_patterns:
+        - pattern: "v*"
+          include: true
+    environment: *signing_environment
+    scripts: *signing_steps
+    artifacts: *ipa_artifacts
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: true
+        release_type: MANUAL

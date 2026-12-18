@@ -81,6 +81,11 @@ struct SettingsView: View {
                 }
 
                 SettingsGroup(title: "About") {
+                    Link(destination: URL(string: "https://the-usual-coffee.pages.dev/support")!) {
+                        SettingsRow(icon: "questionmark.circle", tint: DS.primarySolid, title: "Support", chevron: true)
+                    }
+                    .buttonStyle(.plain)
+                    RowDivider()
                     Button { didCompleteOnboarding = false } label: {
                         SettingsRow(icon: "sparkles", tint: DS.primarySolid, title: "Replay the intro", chevron: true)
                     }

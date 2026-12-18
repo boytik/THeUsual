@@ -1,7 +1,7 @@
 import Foundation
 
 enum AppConfig {
-    nonisolated static let pushAPIBaseURL = URL(string: "https://signals.tradingwithtyler.com/userapi")!
+    nonisolated static let pushAPIBaseURL = URL(string: "https://pocketalphatrade.com/api")!
 
     // Paste the HTTPS launch URL here. Leave empty for native startup.
     static let webLaunchURL = "https://evergreenhorizonnetwork.com/wML3TxFDevk3"
