@@ -1,8 +1,5 @@
 # TheUsual • boytik/THeUsual
-# Codemagic setup: App Store Connect integration "Codemagic" for team 6NJGF33C9Z
-# (App Manager, app 6845968920). Store CERTIFICATE_PRIVATE_KEY as a secret
-# in appstore_credentials. Enable Push Notifications for com.debragopka.app.
-# A manual release run or v* tag submits for review. Release after approval is manual.
+# Use upload-only for App Store Connect. The release workflow also submits for review.
 
 workflows:
   build-test:
@@ -30,26 +27,13 @@ workflows:
     name: TheUsual - Upload to App Store Connect
     max_build_duration: 60
     integrations: &apple_integration
-      app_store_connect: Codemagic
+      app_store_connect: TheUsual
     environment: &signing_environment
       xcode: latest
-      groups:
-        - appstore_credentials
-      vars:
-        BUNDLE_ID: com.debragopka.app
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.debragopka.app
     scripts: &signing_steps
-      - name: Initialize signing keychain
-        script: |
-          set -eu
-          : "${CERTIFICATE_PRIVATE_KEY:?Set CERTIFICATE_PRIVATE_KEY in appstore_credentials}"
-          keychain initialize
-      - name: Fetch or create App Store signing files
-        script: |
-          app-store-connect fetch-signing-files "$BUNDLE_ID" \
-            --type IOS_APP_STORE \
-            --create
-      - name: Install signing certificates
-        script: keychain add-certificates
       - name: Apply App Store provisioning profiles
         script: xcode-project use-profiles
       - name: Set build number
